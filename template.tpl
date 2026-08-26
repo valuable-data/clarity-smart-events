@@ -174,6 +174,24 @@ scenarios:
     assertApi('callInWindow').wasCalledWith('clarity', 'event', 'newsletterSignup');
     assertApi('gtmOnSuccess').wasCalled();
     assertApi('gtmOnFailure').wasNotCalled();
+- name: Fails when clarity is not available
+  code: |-
+    const mockData = {
+      eventName: 'newsletterSignup'
+    };
+
+    // Simulate a page where the Clarity base script has not loaded
+    mock('copyFromWindow', function(key) {
+      return undefined;
+    });
+
+    mock('callInWindow', function() {});
+
+    runCode(mockData);
+
+    assertApi('callInWindow').wasNotCalled();
+    assertApi('gtmOnFailure').wasCalled();
+    assertApi('gtmOnSuccess').wasNotCalled();
 setup: ''
 
 
