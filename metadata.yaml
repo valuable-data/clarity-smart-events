@@ -1,0 +1,5 @@
+homepage: "https://valuable-data.io"
+documentation: "https://github.com/valuable-data/clarity-smart-events/blob/main/README.md"
+versions:
+  - sha: dc1e96d009eb895b84ac7acb029bd12604de18c2
+    changeNotes: Initial release.
