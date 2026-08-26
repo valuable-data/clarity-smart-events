@@ -10,15 +10,18 @@ directly from GTM without adding custom HTML tags.
 ## What it does
 
 The tag calls the Clarity JavaScript API (`clarity('event', eventName)`) with
-the event name you configure. If the `window.clarity` function is not present
-on the page (e.g. the Clarity snippet hasn't loaded yet), the tag fails and
-logs a message to the console in debug/preview mode.
+the event name you configure. If the Clarity base script hasn't loaded yet,
+the tag creates the same command queue as the official Clarity snippet
+(`window.clarity.q`) and queues the event there — Clarity picks it up and
+processes it as soon as its script loads. Events fired before Clarity is
+ready are therefore not lost.
 
 ## Prerequisites
 
 - The [Microsoft Clarity](https://clarity.microsoft.com/) tracking snippet
-  must already be installed on the page (e.g. via a separate GTM tag) before
-  this tag fires.
+  must be installed on the page (e.g. via a separate GTM tag). Firing order
+  doesn't matter — events fired before the snippet loads are queued — but if
+  Clarity never loads on the page, queued events are never sent.
 
 ## Fields
 
@@ -28,10 +31,9 @@ logs a message to the console in debug/preview mode.
 
 ## Permissions requested
 
-- **Logs to console** — only used in debug/preview mode to report when
-  `window.clarity` is missing.
-- **Access global variables** — required to call `window.clarity` from the
-  sandboxed JavaScript.
+- **Access global variables** — required to call `window.clarity` and, if the
+  Clarity base script hasn't loaded yet, to create the `window.clarity` stub
+  and its command queue `window.clarity.q` from the sandboxed JavaScript.
 
 ## Installation
 

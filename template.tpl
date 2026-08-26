@@ -45,48 +45,20 @@ ___TEMPLATE_PARAMETERS___
 
 ___SANDBOXED_JS_FOR_WEB_TEMPLATE___
 
-const callInWindow = require('callInWindow');
-const copyFromWindow = require('copyFromWindow');
-const getType = require('getType');
-const logToConsole = require('logToConsole');
+const createArgumentsQueue = require('createArgumentsQueue');
 
-const eventName = data.eventName;
+// Returns window.clarity if it already exists. Otherwise creates the same
+// stub as the official Clarity snippet: a function that queues calls in
+// window.clarity.q until the Clarity base script loads and drains the queue.
+const clarity = createArgumentsQueue('clarity', 'clarity.q');
 
-// Check that the Clarity base script has loaded and exposed window.clarity
-if (getType(copyFromWindow('clarity')) !== 'function') {
-  logToConsole('Clarity function (window.clarity) was not found. Make sure the Clarity base tag fires first.');
-  data.gtmOnFailure();
-} else {
-  // Send the custom event to Clarity
-  callInWindow('clarity', 'event', eventName);
-  data.gtmOnSuccess();
-}
+clarity('event', data.eventName);
+data.gtmOnSuccess();
 
 
 ___WEB_PERMISSIONS___
 
 [
-  {
-    "instance": {
-      "key": {
-        "publicId": "logging",
-        "versionId": "1"
-      },
-      "param": [
-        {
-          "key": "environments",
-          "value": {
-            "type": 1,
-            "string": "debug"
-          }
-        }
-      ]
-    },
-    "clientAnnotations": {
-      "isEditedByUser": true
-    },
-    "isRequired": true
-  },
   {
     "instance": {
       "key": {
@@ -130,11 +102,50 @@ ___WEB_PERMISSIONS___
                   },
                   {
                     "type": 8,
-                    "boolean": false
+                    "boolean": true
                   },
                   {
                     "type": 8,
                     "boolean": true
+                  }
+                ]
+              },
+              {
+                "type": 3,
+                "mapKey": [
+                  {
+                    "type": 1,
+                    "string": "key"
+                  },
+                  {
+                    "type": 1,
+                    "string": "read"
+                  },
+                  {
+                    "type": 1,
+                    "string": "write"
+                  },
+                  {
+                    "type": 1,
+                    "string": "execute"
+                  }
+                ],
+                "mapValue": [
+                  {
+                    "type": 1,
+                    "string": "clarity.q"
+                  },
+                  {
+                    "type": 8,
+                    "boolean": true
+                  },
+                  {
+                    "type": 8,
+                    "boolean": true
+                  },
+                  {
+                    "type": 8,
+                    "boolean": false
                   }
                 ]
               }
@@ -154,44 +165,26 @@ ___WEB_PERMISSIONS___
 ___TESTS___
 
 scenarios:
-- name: Sends the event to Clarity when clarity is available
+- name: Sends the event through the clarity queue
   code: |-
     const mockData = {
       eventName: 'newsletterSignup'
     };
 
-    // Simulate a loaded Clarity base script
-    mock('copyFromWindow', function(key) {
-      if (key === 'clarity') {
-        return function() {};
-      }
+    let queuedCall;
+    mock('createArgumentsQueue', function(fnKey, arrayKey) {
+      assertThat(fnKey).isEqualTo('clarity');
+      assertThat(arrayKey).isEqualTo('clarity.q');
+      return function(command, name) {
+        queuedCall = [command, name];
+      };
     });
-
-    mock('callInWindow', function() {});
 
     runCode(mockData);
 
-    assertApi('callInWindow').wasCalledWith('clarity', 'event', 'newsletterSignup');
+    assertThat(queuedCall).isEqualTo(['event', 'newsletterSignup']);
     assertApi('gtmOnSuccess').wasCalled();
     assertApi('gtmOnFailure').wasNotCalled();
-- name: Fails when clarity is not available
-  code: |-
-    const mockData = {
-      eventName: 'newsletterSignup'
-    };
-
-    // Simulate a page where the Clarity base script has not loaded
-    mock('copyFromWindow', function(key) {
-      return undefined;
-    });
-
-    mock('callInWindow', function() {});
-
-    runCode(mockData);
-
-    assertApi('callInWindow').wasNotCalled();
-    assertApi('gtmOnFailure').wasCalled();
-    assertApi('gtmOnSuccess').wasNotCalled();
 setup: ''
 
 
