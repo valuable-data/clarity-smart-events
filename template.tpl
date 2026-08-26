@@ -18,11 +18,7 @@ ___INFO___
     "id": "brand_dummy",
     "displayName": ""
   },
-  "description": "\"Sends a custom Smart Event to Microsoft Clarity via window.clarity(\u0027event\u0027, eventName). Track key user actions like signups, purchases, or form submissions directly from GTM.\"",
-  "categories": [
-    "ANALYTICS",
-    "SESSION_RECORDING"
-  ],
+  "description": "Sends a custom Smart Event to Microsoft Clarity via window.clarity(\u0027event\u0027, eventName). Track key user actions like signups, purchases, or form submissions directly from GTM.",
   "containerContexts": [
     "WEB"
   ]
@@ -104,6 +100,6 @@ scenarios: []
 
 ___NOTES___
 
-Created on 26.8.2026, 14:11:25
+Created on 26.8.2026, 14:34:21
 
 
