@@ -15,8 +15,8 @@ ___INFO___
   "securityGroups": [],
   "displayName": "Microsoft Clarity - Smart Events",
   "brand": {
-    "id": "brand_dummy",
-    "displayName": ""
+    "id": "valuable-data",
+    "displayName": "valuable-data"
   },
   "description": "Sends a custom Smart Event to Microsoft Clarity via window.clarity(\u0027event\u0027, eventName). Track key user actions like signups, purchases, or form submissions directly from GTM.",
   "containerContexts": [
@@ -32,7 +32,13 @@ ___TEMPLATE_PARAMETERS___
     "type": "TEXT",
     "name": "eventName",
     "displayName": "Event Name",
-    "simpleValueType": true
+    "simpleValueType": true,
+    "alwaysInSummary": true,
+    "valueValidators": [
+      {
+        "type": "NON_EMPTY"
+      }
+    ]
   }
 ]
 
@@ -40,19 +46,20 @@ ___TEMPLATE_PARAMETERS___
 ___SANDBOXED_JS_FOR_WEB_TEMPLATE___
 
 const callInWindow = require('callInWindow');
+const copyFromWindow = require('copyFromWindow');
+const getType = require('getType');
 const logToConsole = require('logToConsole');
 
-// Read the value from the eventName field
 const eventName = data.eventName;
 
-// Safely call window.clarity('event', eventName) from the sandbox
-const success = callInWindow('clarity', 'event', eventName);
-
-if (success) {
-  data.gtmOnSuccess();
-} else {
-  logToConsole('Clarity function (window.clarity) was not found.');
+// Check that the Clarity base script has loaded and exposed window.clarity
+if (getType(copyFromWindow('clarity')) !== 'function') {
+  logToConsole('Clarity function (window.clarity) was not found. Make sure the Clarity base tag fires first.');
   data.gtmOnFailure();
+} else {
+  // Send the custom event to Clarity
+  callInWindow('clarity', 'event', eventName);
+  data.gtmOnSuccess();
 }
 
 
@@ -119,7 +126,7 @@ ___WEB_PERMISSIONS___
                   },
                   {
                     "type": 8,
-                    "boolean": false
+                    "boolean": true
                   },
                   {
                     "type": 8,
@@ -146,11 +153,32 @@ ___WEB_PERMISSIONS___
 
 ___TESTS___
 
-scenarios: []
+scenarios:
+- name: Sends the event to Clarity when clarity is available
+  code: |-
+    const mockData = {
+      eventName: 'newsletterSignup'
+    };
+
+    // Simulate a loaded Clarity base script
+    mock('copyFromWindow', function(key) {
+      if (key === 'clarity') {
+        return function() {};
+      }
+    });
+
+    mock('callInWindow', function() {});
+
+    runCode(mockData);
+
+    assertApi('callInWindow').wasCalledWith('clarity', 'event', 'newsletterSignup');
+    assertApi('gtmOnSuccess').wasCalled();
+    assertApi('gtmOnFailure').wasNotCalled();
+setup: ''
 
 
 ___NOTES___
 
-Created on 26.8.2026, 14:46:55
+Created on 26.8.2026, 15:57:55
 
 
